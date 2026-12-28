@@ -1,0 +1,15 @@
+# Compilación
+build/
+cmake-build-*/
+_deps/
+
+# IDEs
+.vs/
+.vscode/
+.idea/
+*.user
+*.suo
+
+# Sistema
+.DS_Store
+Thumbs.db
