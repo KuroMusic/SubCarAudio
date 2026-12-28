@@ -1,4 +1,5 @@
 #include "PresetManager.h"
+#include "Parameters.h"
 
 std::vector<FactoryPreset> getFactoryPresets()
 {
