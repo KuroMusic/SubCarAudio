@@ -3,19 +3,25 @@
 
 namespace
 {
-    // Muestra un cuadro con campo de texto. Devuelve false si el usuario cancela.
-    bool askForName (const juce::String& title, const juce::String& initial, juce::String& result)
+    // Muestra un cuadro con campo de texto de forma asíncrona (compatible con JUCE 8).
+    void askForNameAsync (const juce::String& title,
+                          const juce::String& initial,
+                          juce::Component* associatedComponent,
+                          std::function<void (bool ok, const juce::String& value)> onComplete)
     {
-        juce::AlertWindow w (title, "Escribe un nombre:", juce::MessageBoxIconType::NoIcon);
-        w.addTextEditor ("name", initial);
-        w.addButton ("Aceptar", 1, juce::KeyPress (juce::KeyPress::returnKey));
-        w.addButton ("Cancelar", 0, juce::KeyPress (juce::KeyPress::escapeKey));
+        auto* window = new juce::AlertWindow (title, "Escribe un nombre:", juce::MessageBoxIconType::NoIcon, associatedComponent);
+        window->addTextEditor ("name", initial);
+        window->addButton ("Aceptar", 1, juce::KeyPress (juce::KeyPress::returnKey));
+        window->addButton ("Cancelar", 0, juce::KeyPress (juce::KeyPress::escapeKey));
 
-        if (w.runModalLoop() != 1)
-            return false;
+        window->enterModalState (true, juce::ModalCallbackFunction::create ([window, onComplete = std::move (onComplete)] (int result)
+        {
+            const juce::String name = window->getTextEditorContents ("name").trim();
+            delete window;
 
-        result = w.getTextEditorContents ("name").trim();
-        return result.isNotEmpty();
+            if (onComplete)
+                onComplete (result == 1 && name.isNotEmpty(), name);
+        }), true);
     }
 }
 
@@ -298,14 +304,18 @@ void SubCarAudioEditor::deletePreset()
         return; // los presets de fábrica no se borran
 
     const auto file = userPresets[idx];
-    const bool confirmed = juce::NativeMessageBox::showOkCancelBox (
+    const juce::String message = "¿Borrar \"" + file.getFileNameWithoutExtension() + "\"? Esta acción no se puede deshacer.";
+
+    juce::NativeMessageBox::showOkCancelBox (
         juce::MessageBoxIconType::WarningIcon,
         "Borrar preset",
-        "¿Borrar \"" + file.getFileNameWithoutExtension() + "\"? Esta acción no se puede deshacer.",
-        this);
-
-    if (confirmed && PresetManager::deleteUserPreset (file))
-        refreshPresetList();
+        message,
+        this,
+        juce::ModalCallbackFunction::create ([this, file] (int result)
+        {
+            if (result != 0 && PresetManager::deleteUserPreset (file))
+                refreshPresetList();
+        }));
 }
 
 // ---------- Exportación ----------
