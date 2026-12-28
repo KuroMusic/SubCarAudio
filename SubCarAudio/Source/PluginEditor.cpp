@@ -271,13 +271,16 @@ void SubCarAudioEditor::applyPresetSelection (int id)
 
 void SubCarAudioEditor::savePreset()
 {
-    juce::String name;
-    if (! askForName ("Guardar preset", "Mi bajo 808", name))
-        return;
+    askForNameAsync ("Guardar preset", "Mi bajo 808", this,
+        [this] (bool ok, const juce::String& name)
+        {
+            if (! ok)
+                return;
 
-    juce::File file;
-    if (PresetManager::saveUserPreset (proc.apvts, name, file))
-        selectUserFile (file);
+            juce::File file;
+            if (PresetManager::saveUserPreset (proc.apvts, name, file))
+                selectUserFile (file);
+        });
 }
 
 void SubCarAudioEditor::renamePreset()
@@ -288,13 +291,16 @@ void SubCarAudioEditor::renamePreset()
 
     const auto source = userPresets[idx];
 
-    juce::String newName;
-    if (! askForName ("Renombrar preset", source.getFileNameWithoutExtension(), newName))
-        return;
+    askForNameAsync ("Renombrar preset", source.getFileNameWithoutExtension(), this,
+        [this, source] (bool ok, const juce::String& newName)
+        {
+            if (! ok)
+                return;
 
-    juce::File out;
-    if (PresetManager::renameUserPreset (source, newName, out))
-        selectUserFile (out);
+            juce::File out;
+            if (PresetManager::renameUserPreset (source, newName, out))
+                selectUserFile (out);
+        });
 }
 
 void SubCarAudioEditor::deletePreset()
